@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroLab Tests</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  html, body { overflow: auto; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--fg-2); font-weight: 600; }
+  td.st { font-weight: 700; width: 64px; }
+  td.ok { color: var(--good); } td.ko { color: var(--bad); } td.run { color: var(--accent-2); }
+  .bar { display: flex; gap: 10px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+  #summary { font-size: 15px; font-weight: 600; }
+  pre { white-space: pre-wrap; color: var(--bad); font-size: 11px; margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AeroLab: tests de validación</h1>
+  <p class="muted">Solver de CPU (mismo esquema que la GPU), modelos auxiliares (NACA, FFT, VLM) y solver de GPU frente a la CPU y a referencias publicadas.
+    En Node: <code>node tests/run-node.mjs</code>.</p>
+  <div class="bar">
+    <label class="row gap"><input type="checkbox" id="slow"> Incluir tests lentos de CPU (cilindro y NACA 0012 en CPU, ~4 min)</label>
+    <button class="btn primary" id="run">Ejecutar de nuevo</button>
+    <span id="summary"></span>
+  </div>
+  <table>
+    <thead><tr><th>Estado</th><th>Test</th><th>Medido</th><th>Esperado / referencia</th><th>Tiempo</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script type="module">
+  import { runAll } from './tests/cfd.tests.js';
+  import { runGPU } from './tests/gpu.tests.js';
+  import { runGPU3D } from './tests/gpu3d.tests.js';
+  const rows = document.getElementById('rows');
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  function add(r, group) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="st ${r.ok ? 'ok' : 'ko'}">${r.ok ? 'OK' : 'FALLO'}</td><td>${esc(r.name)} <span class="muted">· ${group}</span>${r.note ? `<pre>${esc(r.note)}</pre>` : ''}</td>
+      <td class="mono">${esc(r.measured)}</td><td>${esc(r.expected)}</td><td class="mono">${(r.ms / 1000).toFixed(1)} s</td>`;
+    rows.append(tr);
+  }
+  async function go() {
+    rows.innerHTML = '';
+    window.__testResults = null;
+    const sum = document.getElementById('summary');
+    sum.textContent = 'Ejecutando…';
+    const all = [];
+    const cpu = await runAll({ includeSlow: document.getElementById('slow').checked, onResult: r => { add(r, 'CPU'); all.push(r); } });
+    await new Promise(r => setTimeout(r, 30));
+    await runGPU({ onResult: r => { add(r, 'GPU'); all.push(r); } });
+    await runGPU3D({ onResult: r => { add(r, 'GPU 3D'); all.push(r); } });
+    const fails = all.filter(r => !r.ok).length;
+    sum.textContent = `${all.length - fails}/${all.length} superados`;
+    sum.style.color = fails ? 'var(--bad)' : 'var(--good)';
+    window.__testResults = { total: all.length, fails, results: all };
+  }
+  document.getElementById('run').addEventListener('click', go);
+  // se lanza tras la carga: los tests de CPU son bucles largos y no deben retrasar el evento load
+  if (document.readyState === 'complete') setTimeout(go, 50); else addEventListener('load', () => setTimeout(go, 50));
+</script>
+</body>
+</html>

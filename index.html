@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorio Virtual del Automóvil</title>
+<meta name="description" content="Dos simuladores en uno: dinámica vehicular de un monoplaza (14 GDL, Pacejka, telemetría, setup) y túnel de viento numérico (CFD 2D y 3D en la GPU).">
+<style>
+  /* Pantalla de inicio: dos módulos lado a lado (apilados en pantallas estrechas), mismo aspecto oscuro que las apps */
+  :root {
+    --bg: #0b0e13; --panel: #121821; --panel-2: #17202b; --line: #233041;
+    --fg: #e6edf3; --muted: #8b98a8;
+    --vd: #f2a516; --vd-2: #4e9fff; --aero: #4fb3ff; --aero-2: #b48cff;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: conic-gradient(from 210deg, var(--vd), var(--vd-2), var(--aero-2), var(--vd)); flex: 0 0 auto; }
+  h1 { font-size: clamp(22px, 3.2vw, 30px); margin: 0; letter-spacing: .2px; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 0 0 28px; max-width: 70ch; }
+  .modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: var(--accent); }
+  .card.vd { --accent: var(--vd); } .card.aero { --accent: var(--aero); }
+  .art { position: relative; height: 210px; background: #0d121a; border-bottom: 1px solid var(--line); }
+  .art canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .tag { position: absolute; left: 14px; top: 12px; font: 600 11px/1 var(--mono); letter-spacing: .8px; text-transform: uppercase; color: var(--accent); background: rgba(11, 14, 19, .8); padding: 5px 8px; border-radius: 999px; border: 1px solid var(--line); }
+  .key { position: absolute; right: 14px; top: 12px; font: 600 11px/1 var(--mono); color: var(--muted); background: rgba(11, 14, 19, .8); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); }
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .body h2 { margin: 0; font-size: 21px; }
+  .body p { margin: 0; color: #c5cfdb; }
+  ul.feat { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: var(--muted); }
+  ul.feat li { display: flex; gap: 8px; }
+  ul.feat li::before { content: ""; flex: 0 0 6px; height: 6px; margin-top: 7px; border-radius: 2px; background: var(--accent); }
+  .actions { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 650; color: #0b0e13; background: var(--accent); padding: 10px 18px; border-radius: 9px; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:focus-visible, .link:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .link { color: var(--muted); font-size: 13px; text-decoration: none; border-bottom: 1px dashed #3a4757; }
+  .link:hover { color: var(--fg); }
+  footer { margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .note { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+  .note b { color: var(--fg); font-weight: 600; }
+  .labs { margin-top: 30px; }
+  .labs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .labs-head h2 { margin: 0; font-size: 21px; }
+  .labs-head p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 72ch; }
+  .labs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .labs-col { --accent: var(--vd); } .labs-col.aero { --accent: var(--aero); }
+  .labs-col h3 { margin: 0 0 8px; font: 600 11px/1 var(--mono); letter-spacing: .8px; text-transform: uppercase; color: var(--accent); }
+  .labs-col ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .lab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; transition: border-color .15s; }
+  .lab:hover { border-color: var(--accent); }
+  .lab:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .lab b { font-weight: 600; font-size: 14.5px; }
+  .lab .meta { font: 12px/1.4 var(--mono); color: var(--muted); white-space: nowrap; text-align: right; }
+  .lab .goal { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+  .lab .done { color: #47d18c; }
+  @media (max-width: 820px) { .modules, footer, .labs-grid { grid-template-columns: 1fr; } .art { height: 180px; } .wrap { padding-block: 24px 20px; } }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+<meta property="og:title" content="Laboratorio Virtual del Automóvil">
+<meta property="og:description" content="Dinámica vehicular de un monoplaza y túnel de viento numérico en el navegador, con 11 prácticas guiadas.">
+<meta property="og:type" content="website">
+</head>
+<body>
+<div class="wrap">
+  <header><span class="logo" aria-hidden="true"></span><h1>Laboratorio Virtual del Automóvil</h1></header>
+  <p class="lead">Dos simuladores para entender cómo se comporta un coche de competición: cómo trabaja el chasis en pista y cómo lo empuja el aire. Elige por dónde empezar; desde cualquiera de los dos puedes volver aquí con el botón «Inicio».</p>
+
+  <main class="modules">
+    <article class="card vd">
+      <div class="art"><canvas id="artVd" aria-hidden="true"></canvas><span class="tag">Dinámica vehicular</span><span class="key">tecla 1</span></div>
+      <div class="body">
+        <h2>VD-Sim</h2>
+        <p>Un monoplaza de fórmula en una aproximación del Circuit de Barcelona-Catalunya, con piloto automático o conducción manual.</p>
+        <ul class="feat">
+          <li>Modelo de 14 grados de libertad a 1 kHz, neumático Pacejka y aerodinámica según altura</li>
+          <li>Setup editable con explicación de cada cambio y optimizador genético</li>
+          <li>Telemetría estilo MoTeC, editor de trazada y piloto ajustable curva a curva</li>
+          <li>Sonido de motor V12 sintetizado a partir de la física</li>
+        </ul>
+        <div class="actions"><a class="btn" href="vdsim/index.html">Entrar en dinámica vehicular →</a><a class="link" href="vdsim/tests.html">Tests de validación</a></div>
+      </div>
+    </article>
+
+    <article class="card aero">
+      <div class="art"><canvas id="artAero" aria-hidden="true"></canvas><span class="tag">Aerodinámica</span><span class="key">tecla 2</span></div>
+      <div class="body">
+        <h2>AeroLab</h2>
+        <p>Un túnel de viento numérico en la tarjeta gráfica: perfiles, alerones, monoplaza y modelos 3D importados desde CATIA.</p>
+        <ul class="feat">
+          <li>CFD 2D en tiempo real (Lattice Boltzmann) con Cp, separación, barridos y comparaciones</li>
+          <li>Modelos STL/OBJ: corte 2D o CFD 3D en la GPU con WebGPU</li>
+          <li>Ala 3D por red de vórtices con efecto suelo</li>
+          <li>Análisis del flujo en palabras sencillas tras cada cambio</li>
+        </ul>
+        <div class="actions"><a class="btn" href="aerolab/index.html">Entrar en AeroLab →</a><a class="link" href="aerolab/tests.html">Tests de validación</a></div>
+      </div>
+    </article>
+  </main>
+
+  <section class="labs" aria-labelledby="labsTitle">
+    <div class="labs-head">
+      <h2 id="labsTitle">Prácticas guiadas</h2>
+      <p>Predice, simula y explica: cada práctica se comprueba sola con la simulación, corrige las preguntas al momento y termina con un informe para entregar. Hay un modo profesor con la guía y las soluciones.</p>
+    </div>
+    <div class="labs-grid">
+      <div class="labs-col vd"><h3>Dinámica vehicular · VD-Sim</h3><ol id="labsVd"></ol></div>
+      <div class="labs-col aero"><h3>Aerodinámica · AeroLab</h3><ol id="labsAero"></ol></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="note"><b>Qué esperar.</b> La física está verificada con tests (medido frente a esperado), pero las cifras son estimaciones: sirven para entender tendencias y causas, no para predecir valores exactos de un coche real.</div>
+    <div class="note"><b>Requisitos.</b> Chrome o Edge actualizados. El CFD necesita WebGL2 y el CFD 3D, además, WebGPU. Funciona mejor en un ordenador con tarjeta gráfica dedicada.</div>
+    <div class="note"><b>Ayuda.</b> Cada parámetro tiene un icono <b>i</b> con una explicación breve, y cada módulo tiene su propia ayuda (tecla H).</div>
+  </footer>
+</div>
+
+<script type="module">
+  import { catalunyaPoints } from './vdsim/src/track/catalunya.js';
+  import { nacaContour } from './aerolab/src/geometry/naca.js';
+  import { VD_LABS } from './vdsim/src/labs/labs.js';
+  import { AERO_LABS } from './aerolab/src/labs/labs.js';
+
+  // listado de prácticas (los mismos datos que usa cada módulo; el progreso se guarda en este navegador)
+  const plain = html => String(html).replace(/<[^>]+>/g, '');
+  function listLabs(root, labs, page) {
+    for (const L of labs) {
+      let prog = '';
+      try { const s = JSON.parse(localStorage.getItem('labs.v1.' + L.id) || 'null'); if (s) prog = s.done ? '<span class="done">terminada ✓</span>' : `${Math.round(100 * s.i / L.steps.length)} % hecho`; } catch { /* sin almacenamiento */ }
+      const a = document.createElement('a');
+      a.className = 'lab'; a.href = `${page}#practica-${L.id}`;
+      a.innerHTML = `<b></b><span class="meta">${L.level} · ${L.minutes} min${prog ? ' · ' + prog : ''}</span><span class="goal"></span>`;
+      a.querySelector('b').textContent = L.title;
+      a.querySelector('.goal').textContent = plain(L.goal);
+      const li = document.createElement('li'); li.append(a); root.append(li);
+    }
+  }
+  listLabs(document.getElementById('labsVd'), VD_LABS, 'vdsim/index.html');
+  listLabs(document.getElementById('labsAero'), AERO_LABS, 'aerolab/index.html');
+
+  const setup = cv => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  };
+
+  // trazado del circuito (los mismos datos que usa VD-Sim)
+  function drawTrack() {
+    const { ctx, w, h } = setup(document.getElementById('artVd'));
+    const pts = catalunyaPoints();
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const s = Math.min((w - 60) / (x1 - x0), (h - 44) / (y1 - y0));
+    const ox = (w - s * (x1 - x0)) / 2, oy = (h - s * (y1 - y0)) / 2 + 6;
+    const P = p => [ox + (p.x - x0) * s, h - oy - (p.y - y0) * s];
+    const path = () => { ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = P(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); };
+    ctx.lineJoin = 'round';
+    path(); ctx.lineWidth = 12; ctx.strokeStyle = '#1f2937'; ctx.stroke();
+    path(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#f2a516'; ctx.stroke();
+    const [sx, sy] = P(pts[0]);
+    ctx.fillStyle = '#e6edf3'; ctx.fillRect(sx - 6, sy - 1.5, 12, 3);
+    const [cx, cy] = P(pts[Math.round(pts.length * 0.62)]);
+    ctx.fillStyle = '#4e9fff'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#0d121a'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // perfil NACA 4412 con líneas de corriente ilustrativas
+  function drawAirfoil() {
+    const { ctx, w, h } = setup(document.getElementById('artAero'));
+    const { pts } = nacaContour('4412', 90);
+    const a = -8 * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+    const L = Math.min(w * 0.42, 260), cx = w * 0.32, cy = h * 0.56;
+    const T = ([x, y]) => { const X = x - 0.25, Y = y; return [cx + L * (c * X - sn * Y), cy - L * (sn * X + c * Y)]; };
+    // líneas: se separan al pasar por encima/debajo del perfil y se aprietan encima (más velocidad)
+    for (let k = -7; k <= 7; k++) {
+      if (k === 0) continue;
+      const y0 = cy + k * 13, near = Math.exp(-Math.abs(k) / 3.2);
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const x = -10 + (w + 20) * i / 120;
+        const u = (x - (cx + 0.2 * L)) / (0.55 * L);
+        const bump = Math.exp(-u * u) * near * (k < 0 ? -18 : -7) - Math.tanh(u * 1.2) * near * 6;
+        const y = y0 + bump;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = k < 0 ? `rgba(79,179,255,${0.25 + 0.55 * near})` : `rgba(180,140,255,${0.18 + 0.4 * near})`;
+      ctx.lineWidth = k < 0 ? 1.6 : 1.2;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    pts.forEach((p, i) => { const [x, y] = T(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath();
+    ctx.fillStyle = '#3a4252'; ctx.fill();
+    ctx.strokeStyle = '#c9d4e0'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+
+  const draw = () => { drawTrack(); drawAirfoil(); };
+  draw();
+  window.addEventListener('resize', draw);
+  document.addEventListener('keydown', e => {
+    if (e.key === '1') location.href = 'vdsim/index.html';
+    else if (e.key === '2') location.href = 'aerolab/index.html';
+  });
+</script>
+
+
+</body>
+</html>

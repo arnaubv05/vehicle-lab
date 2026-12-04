@@ -1,0 +1,110 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroLab</title>
+<meta name="description" content="Túnel de viento numérico en tiempo real (Lattice Boltzmann en GPU): perfiles NACA, multielemento, efecto suelo, monoplaza, cilindro, ala 3D por red de vórtices y modelos 3D importados (STL de CATIA) en corte 2D o CFD 3D.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../shared/labs.css">
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="btn ghost home" href="../index.html" title="Volver a la pantalla de inicio (elegir módulo)">← Inicio</a>
+  <div class="brand"><span class="logo" aria-hidden="true"></span>AeroLab <span class="muted">· túnel de viento numérico</span></div>
+  <div class="seg" id="caseSeg" role="group" aria-label="Caso"></div>
+  <div class="seg" id="viewSeg" role="group" aria-label="Vista del modelo" hidden>
+    <button data-v="2d" class="active" title="Corte 2D del modelo simulado con el CFD 2D">Perfil 2D</button>
+    <button data-v="3d" title="Modelo en 3D: corte, visor y CFD 3D">3D</button>
+  </div>
+  <button id="playBtn" class="btn primary" title="Pausa / continuar (Espacio)">Pausa</button>
+  <button id="resetBtn" class="btn" title="Reiniciar el flujo (R)">Reiniciar flujo</button>
+  <span class="spacer"></span>
+  <span id="perf" class="chip mono" title="Pasos de LBM por segundo y millones de celdas actualizadas por segundo"></span>
+  <button id="helpBtn" class="btn ghost" title="Ayuda (H)">Ayuda</button>
+</header>
+
+<main class="layout">
+  <section id="viewWrap" class="view">
+    <canvas id="gl" aria-label="Campo de flujo"></canvas>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+    <canvas id="gl3d" aria-label="Modelo 3D" hidden></canvas>
+    <div id="hud3d" class="hud hud-l hud3d" hidden></div>
+    <div id="dropHint" class="drop-hint">Suelta aquí tu archivo STL u OBJ</div>
+    <div id="hudL" class="hud hud-l"></div>
+    <div id="hudR" class="hud hud-r"></div>
+    <div id="legend" class="legend"></div>
+    <div id="hover" class="hover mono"></div>
+    <div id="toast" class="toast" role="status"></div>
+  </section>
+
+  <aside class="side">
+    <nav class="tabs" role="tablist">
+      <button data-tab="case" class="active" role="tab">Caso</button>
+      <button data-tab="flow" role="tab">Flujo</button>
+      <button data-tab="viz" role="tab">Vista</button>
+      <button data-tab="ana" role="tab">Análisis</button>
+      <button data-tab="why" role="tab">¿Por qué?</button>
+      <button data-tab="cmp" role="tab">Comparar</button>
+      <button data-tab="vlm" role="tab">Ala 3D</button>
+        <button data-tab="labs" role="tab">Prácticas</button>
+    </nav>
+    <div class="tab active" id="tab-case" role="tabpanel"></div>
+    <div class="tab" id="tab-flow" role="tabpanel"></div>
+    <div class="tab" id="tab-viz" role="tabpanel"></div>
+    <div class="tab" id="tab-ana" role="tabpanel"><p class="muted small">Interpretación en palabras sencillas de lo que está pasando y de qué ha cambiado tras tu último ajuste. Se actualiza sola cuando el flujo se estabiliza.</p><div id="anaBody"></div></div>
+    <div class="tab" id="tab-why" role="tabpanel"><div id="whyBody"></div></div>
+    <div class="tab" id="tab-cmp" role="tabpanel"></div>
+    <div class="tab" id="tab-vlm" role="tabpanel"></div>
+      <div class="tab" id="tab-labs" role="tabpanel"></div>
+  </aside>
+
+  <section class="charts" aria-label="Gráficas">
+    <div class="chart"><canvas id="chCoef"></canvas></div>
+    <div class="chart"><canvas id="chCp"></canvas></div>
+    <div class="chart"><canvas id="chSpec"></canvas></div>
+    <div class="chart"><canvas id="chSweep"></canvas></div>
+  </section>
+</main>
+
+<div id="loading" class="loading"><div class="spinner"></div><div id="loadingText">Compilando shaders…</div></div>
+
+<dialog id="help" class="help">
+  <h2>AeroLab: cómo se usa</h2>
+  <div class="help-grid">
+    <div>
+      <h3>Vista</h3>
+      <table>
+        <tr><td>Rueda</td><td>Zoom (hasta ×40: verás las celdas de la malla)</td></tr>
+        <tr><td>Arrastrar</td><td>Mover la vista</td></tr>
+        <tr><td>Doble clic</td><td>Encuadre completo</td></tr>
+        <tr><td><kbd>Espacio</kbd> / <kbd>R</kbd></td><td>Pausa / reiniciar flujo</td></tr>
+        <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>Campo: velocidad, uₓ, u_y, Cp, vorticidad, humo</td></tr>
+        <tr><td>Dibujo libre</td><td>Clic izquierdo pinta, clic derecho (o Mayús) borra</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Flujo de trabajo</h3>
+      <ol>
+        <li>Elige un caso y espera a que pase el transitorio: los coeficientes medios aparecen cuando la barra de asentamiento llega al 100 %.</li>
+        <li>Guarda una instantánea en <b>Comparar</b>, cambia un parámetro y compara. <b>¿Por qué?</b> explica la diferencia.</li>
+        <li>Lanza un <b>barrido</b> (pestaña Caso) para obtener la polar o la curva de efecto suelo.</li>
+        <li>Pasa a <b>Ala 3D</b> para ver qué le hace la envergadura finita al mismo perfil.</li>
+        <li>Con <b>Modelo 3D</b> importa un STL/OBJ (desde CATIA: Guardar como → stl) o arrástralo a la vista. «Perfil 2D» lo corta por un plano para el CFD 2D; «3D» lo muestra y lo simula en 3D en la GPU (WebGPU).</li>
+        <li>La pestaña <b>Análisis</b> explica en palabras sencillas qué está pasando y qué ha cambiado tras cada ajuste. Pasa el ratón por los iconos <b>i</b> para saber qué hace cada parámetro.</li>
+      </ol>
+    </div>
+  </div>
+  <p class="muted">CFD: Lattice Boltzmann D2Q9 en la GPU (BGK regularizado + LES Smagorinsky), contornos por bounce-back,
+    fuerzas por intercambio de momento. Es 2D y a Re menor que el real: los coeficientes son del Re simulado. Validación en <a href="tests.html" target="_blank">tests.html</a>.</p>
+  <button id="helpClose" class="btn primary">Cerrar</button>
+</dialog>
+
+<script type="module" src="src/main.js"></script>
+
+</body>
+</html>

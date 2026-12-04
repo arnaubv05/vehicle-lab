@@ -1,0 +1,113 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VD-Sim Catalunya</title>
+<meta name="description" content="Simulador de dinámica vehicular y aerodinámica: modelo de 14 GDL a 1 kHz, Pacejka, telemetría, setup y optimizador.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../shared/labs.css">
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="btn ghost home" href="../index.html" title="Volver a la pantalla de inicio (elegir módulo)">← Inicio</a>
+  <div class="brand"><span class="logo" aria-hidden="true"></span>VD-Sim <span class="muted">· Circuit de Barcelona-Catalunya (aprox.)</span></div>
+  <div class="seg" role="group" aria-label="Modo de conducción">
+    <button data-mode="auto" class="active" title="Piloto automático (M)">Piloto automático</button>
+    <button data-mode="manual" title="Conducción manual con teclado o mando (M)">Manual</button>
+  </div>
+  <label class="check" title="Cambio automático (en manual: Q/E o LB/RB)"><input type="checkbox" id="autoShift" checked> Cambio auto</label>
+  <button id="camBtn" class="btn" title="Cambiar cámara (C)">Cámara</button>
+  <button id="lineBtn" class="btn active" title="Mostrar trazada ideal coloreada por velocidad (L)">Trazada</button>
+  <button id="editBtn" class="btn" title="Editar la trazada a mano con la silueta del coche (T)">Editar trazada</button>
+  <label class="check">Velocidad
+    <select id="speedSel" aria-label="Escala de tiempo">
+      <option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option>
+    </select>
+  </label>
+  <button id="pauseBtn" class="btn" title="Pausa (P)">Pausa</button>
+  <button id="resetBtn" class="btn" title="Salida lanzada 400 m antes de meta (R)">Vuelta lanzada</button>
+  <button id="standBtn" class="btn" title="Salida parada en parrilla">Salida parada</button>
+  <span class="spacer"></span>
+  <button id="soundBtn" class="btn" title="Sonido del motor V12 (sintetizado en tiempo real a partir del régimen y el acelerador)">Sonido: no</button>
+  <input id="volume" type="range" min="0" max="100" value="70" class="vol" aria-label="Volumen del motor" title="Volumen">
+  <button id="helpBtn" class="btn ghost" title="Ayuda (H)">Ayuda</button>
+</header>
+
+<main class="layout">
+  <section id="viewWrap" class="view">
+    <canvas id="view3d" aria-label="Vista 3D del circuito"></canvas>
+    <div id="hud" class="hud"></div>
+  </section>
+
+  <aside class="side">
+    <nav class="tabs" role="tablist">
+      <button data-tab="setup" class="active" role="tab">Setup</button>
+      <button data-tab="pilot" role="tab">Piloto</button>
+      <button data-tab="line" role="tab">Trazada</button>
+      <button data-tab="why" role="tab">¿Por qué?</button>
+      <button data-tab="opt" role="tab">Optim.</button>
+      <button data-tab="laps" role="tab">Vueltas</button>
+        <button data-tab="labs" role="tab">Prácticas</button>
+    </nav>
+    <div class="tab active" id="tab-setup" role="tabpanel"></div>
+    <div class="tab" id="tab-pilot" role="tabpanel"></div>
+    <div class="tab" id="tab-line" role="tabpanel"></div>
+    <div class="tab" id="tab-why" role="tabpanel"></div>
+    <div class="tab" id="tab-opt" role="tabpanel"></div>
+    <div class="tab" id="tab-laps" role="tabpanel"></div>
+      <div class="tab" id="tab-labs" role="tabpanel"></div>
+  </aside>
+
+  <section id="telemetry" class="telemetry" aria-label="Telemetría"></section>
+</main>
+
+<div id="loading" class="loading"><div class="spinner"></div><div id="loadingText">Cargando…</div></div>
+
+<dialog id="help" class="help">
+  <h2>Controles y uso</h2>
+  <div class="help-grid">
+    <div>
+      <h3>Conducción (modo Manual)</h3>
+      <table>
+        <tr><td><kbd>↑</kbd>/<kbd>W</kbd></td><td>Acelerador</td></tr>
+        <tr><td><kbd>↓</kbd>/<kbd>S</kbd>/<kbd>Espacio</kbd></td><td>Freno</td></tr>
+        <tr><td><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd></td><td>Dirección (con rampa y límite según velocidad)</td></tr>
+        <tr><td><kbd>E</kbd>/<kbd>Q</kbd></td><td>Subir/bajar marcha (sin cambio auto)</td></tr>
+        <tr><td>Mando</td><td>Stick izq.: dirección · RT: gas · LT: freno · RB/LB: marchas</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>General</h3>
+      <table>
+        <tr><td><kbd>M</kbd></td><td>Manual ↔ piloto automático</td></tr>
+        <tr><td><kbd>C</kbd></td><td>Cámara: persecución, cenital, pista completa, TV</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Trazada ideal (color = velocidad objetivo)</td></tr>
+        <tr><td><kbd>T</kbd></td><td>Editor de trazada (Esc para salir)</td></tr>
+        <tr><td><kbd>P</kbd> / <kbd>R</kbd></td><td>Pausa / vuelta lanzada</td></tr>
+        <tr><td>Sonido</td><td>Botón «Sonido» de la barra superior + volumen</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>Flujo de trabajo de ingeniería</h3>
+  <ol>
+    <li>Deja que el piloto automático haga una vuelta de referencia (aparece en <b>Vueltas</b> y como B en la telemetría).</li>
+    <li>Cambia el setup: la pestaña <b>¿Por qué?</b> explica el efecto (carga por eje, balance, LLTD, subviraje/sobreviraje) con números del modelo.</li>
+    <li>Haz otra vuelta y compárala con la de referencia: delta-time, derivas, cargas por rueda y downforce vs distancia.</li>
+    <li>Usa el <b>Optimizador</b> para buscar el setup más rápido y aplícalo para ver por qué es mejor.</li>
+    <li>En <b>Piloto</b>, ajusta curva a curva el gas de salida y la intensidad de frenada del piloto automático y compara la vuelta en la telemetría.</li>
+    <li>En <b>Trazada</b>, diseña tu propia trazada con puntos de control: la silueta del coche muestra sus dimensiones frente a los límites de pista y el tiempo estimado se actualiza al soltar.</li>
+  </ol>
+  <p class="muted">El plan (trazada editada + ajustes por curva) se guarda en este navegador y lo usan también «¿Por qué?» y el optimizador. Pasa el ratón por los iconos <b>i</b> para ver qué hace cada parámetro.</p>
+  <p class="muted">Física: modelo de 14 GDL a 1 kHz, Magic Formula con deslizamiento combinado, aerodinámica dependiente de v² y de la altura. Los tests de validación están en <a href="tests.html" target="_blank">tests.html</a>.</p>
+  <button id="helpClose" class="btn primary">Cerrar</button>
+</dialog>
+
+<script type="module" src="src/main.js"></script>
+
+</body>
+</html>
