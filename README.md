@@ -2,12 +2,12 @@
 
 Dos simuladores en el navegador para entender cómo se comporta un coche de competición: cómo trabaja el chasis en pista y cómo lo empuja el aire.
 
-**Pruébalo:** [enlace a Netlify]
+**Pruébalo:** [vehicle-lab.netlify.app](https://vehicle-lab.netlify.app)
 
 ## Módulos
 
 **VD-Sim · Dinámica vehicular**
-Monoplaza tipo F2 en una aproximación del Circuit de Barcelona-Catalunya.
+Monoplaza de fórmula en un trazado inspirado en el Circuit de Barcelona-Catalunya.
 - Modelo de 14 grados de libertad a 1 kHz, neumático Pacejka y aerodinámica según la altura
 - Setup editable con explicación de cada cambio y optimizador genético
 - Telemetría, editor de trazada y piloto automático ajustable curva a curva

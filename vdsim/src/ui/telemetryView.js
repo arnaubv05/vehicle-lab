@@ -1,4 +1,4 @@
-// Telemetría estilo MoTeC: widgets en vivo (g-g, cargas por rueda, derivas, aero) y canales vs distancia
+// Telemetría de competición: widgets en vivo (g-g, cargas por rueda, derivas, aero) y canales vs distancia
 // con superposición de dos vueltas (A continua, B discontinua) y delta-time.
 import { DistanceChart, GGChart, TraceChart, setupCanvas, css } from './charts.js';
 import { el, fmtLap } from './dom.js';

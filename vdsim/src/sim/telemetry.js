@@ -1,4 +1,4 @@
-// Registro de telemetría por distancia (estilo adquisición de datos MoTeC: canal vs distancia).
+// Registro de telemetría por distancia (estilo adquisición de datos de competición: canal vs distancia).
 
 const DEG = 180 / Math.PI;
 

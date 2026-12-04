@@ -81,7 +81,7 @@ export class Track {
   }
 
   static catalunya() {
-    return new Track({ points: catalunyaPoints(), name: 'Circuit de Barcelona-Catalunya (aprox.)' });
+    return new Track({ points: catalunyaPoints(), name: 'Trazado inspirado en el Circuit de Barcelona-Catalunya' });
   }
 
   wrapS(s) { const L = this.length; s %= L; return s < 0 ? s + L : s; }

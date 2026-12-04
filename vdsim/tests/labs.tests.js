@@ -158,9 +158,9 @@ const bridgeTest = {
     // 2) interpolación de la tabla
     const mid = wingAt(synth, 0.0305).clA, lo = wingAt(synth, -1).clA, hi = wingAt(synth, 9).clA;
     out.push(chkTrue('Interpolación lineal y límites de la tabla', Math.abs(mid - 0.5 * (clA[30] + clA[31])) < 1e-12 && lo === clA[0] && hi === clA[n - 1]));
-    // 3) alerón delantero de la red de vórtices tipo F2
+    // 3) alerón delantero de la red de vórtices tipo fórmula
     const fw = buildWing(solveVLM, { planform: 'rect', span: 1.6, chord: 0.45, taper: 1, sweep: 0, twist: 0, naca: '6412', alpha: 6, inverted: true, groundOn: true, height: 0.085 }, { role: 'front', cd0: 0.025, hEP: 0.15 });
-    out.push(chk('Delantero tipo F2 (VLM): C_LA ≈ el de serie', fw.design.clA, frontWingClA(6), 0.05, 'm²'));
+    out.push(chk('Delantero tipo fórmula (VLM): C_LA ≈ el de serie', fw.design.clA, frontWingClA(6), 0.05, 'm²'));
     out.push(chkTrue('Delantero VLM: más carga al bajar el morro (efecto suelo)', wingAt(fw, 0.075).clA > wingAt(fw, 0.085).clA && wingAt(fw, 0.085).clA > wingAt(fw, 0.095).clA));
     const rf = lap({ aeroKit: { front: fw } });
     out.push(chkTrue('Vuelta válida con el delantero de AeroLab y tiempo a ±0,5 s del de serie', rf.valid && Math.abs(rf.time - ref.time) < 0.5, `${rf.time.toFixed(3)} s frente a ${ref.time.toFixed(3)} s`));

@@ -301,7 +301,7 @@ export const TESTS = [
       const r = runFlyingLap(track, line, defaultSetup());
       return [
         chkTrue('Vuelta válida, sin trompo', r.valid, r.reason),
-        chk('Tiempo plausible para un F2 (≈ 1:27)', r.time, 87.5, 0.06, 's'),
+        chk('Tiempo plausible para un monoplaza de fórmula (≈ 1:27)', r.time, 87.5, 0.06, 's'),
       ];
     },
   },

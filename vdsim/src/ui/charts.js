@@ -1,4 +1,4 @@
-// Gráficas en canvas 2D: canales vs distancia (estilo MoTeC) con superposición de dos vueltas y delta-time,
+// Gráficas en canvas 2D: canales vs distancia (estilo adquisición de datos de competición) con superposición de dos vueltas y delta-time,
 // diagrama g-g y trazas temporales en vivo.
 
 import { deltaTime } from '../sim/telemetry.js';

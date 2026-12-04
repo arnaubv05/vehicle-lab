@@ -84,7 +84,7 @@ export class VLMPanel {
     r.append(el('h3', {}, 'Del túnel a la pista: enviar a VD-Sim'),
       el('p', { class: 'muted small' }, 'Convierte este ala en un alerón para el monoplaza de VD-Sim: se envía su carga y su resistencia (y, en el delantero, cómo cambian con la altura al suelo). En VD-Sim se monta desde Setup → «Alerones de AeroLab».'),
       el('div', { class: 'row gap wrap' },
-        el('button', { class: 'btn sm', onclick: () => this.applyPreset('front') }, 'Delantero tipo F2'),
+        el('button', { class: 'btn sm', onclick: () => this.applyPreset('front') }, 'Delantero tipo fórmula'),
         el('button', { class: 'btn sm', onclick: () => this.applyPreset('rear') }, 'Trasero de un elemento')),
       xbox, this.exportOut,
       el('div', { class: 'row gap wrap' },
@@ -123,7 +123,7 @@ export class VLMPanel {
       ${sens}
       <span>Alerón ${front ? 'delantero' : 'trasero'} de serie de VD-Sim</span><span>${fmt(ref, 3)} · ${fmt(refCd, 3)} m²</span>
       </div>${warn.length ? `<p class="warn small">⚠ ${warn.join('<br>⚠ ')}</p>` : ''}
-      ${!front ? '<p class="muted small">El trasero de serie de VD-Sim equivale a un alerón de varios elementos (como los de un F2); con un solo elemento la red de vórtices no llega a tanta carga sin entrar en pérdida.</p>' : ''}`;
+      ${!front ? '<p class="muted small">El trasero de serie de VD-Sim equivale a un alerón de varios elementos (como los de un monoplaza de fórmula); con un solo elemento la red de vórtices no llega a tanta carga sin entrar en pérdida.</p>' : ''}`;
   }
 
   send() {
